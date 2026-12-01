@@ -2,6 +2,124 @@
 
 ## Sin publicar
 
+- `instalar-alumno.sh` instala también el **tree-sitter CLI** fijado (lo usa
+  nvim-treesitter para compilar parsers y lo exige la comprobación del núcleo) y
+  `--comprobar` avisa si falta. Detectado al preinstalar el entorno en las
+  máquinas virtuales del alumnado.
+
+## 1.2.2 — 2026-11-15
+
+- README: sección **Vista rápida** con tres capturas propias del editor
+  (bienvenida, árbol con TypeScript y panel de agentes), optimizadas a PNG de
+  128 colores.
+
+- `instalar-rapido.sh` pasa a llamarse **`install.sh`**, más corto y estándar;
+  el comando de una línea se muestra en dos líneas para que no se corte al
+  copiarlo. El README se reordena: alumnado (instalar, casos, uso, problemas) y
+  después las fuentes, con citas de aviso y columnas de iconos alineadas.
+
+- README: nueva tabla **Stack** al principio con las versiones reales del
+  repositorio (Neovim, Node, pnpm, LSP, Ruff, Tree-sitter) y los sistemas
+  soportados.
+
+- README: «Qué es» recupera el logotipo IFL y explica el nombre: **IFL** se lee
+  en japonés **イフル** (i-fu-ru), «Ifuru».
+
+- README: índice con enlaces, cabecera con la mascota Ifuru y captura oficial
+  de Windows Terminal (CC BY 4.0) en el manual de fuentes, con su procedencia
+  documentada en `IMG/nerdfont/FUENTES.md`.
+
+- README: la instalación se separa en **Linux** y **Windows 11 con WSL2**, con
+  los pasos de WSL, el comando único y una sección propia de fuentes Nerd Font
+  (Windows Terminal, VS Code y Linux) enlazada desde donde se necesita.
+
+- Ruff deja de preguntarse: se instala con el resto del entorno, como Neovim o
+  Node. Al alumnado el nombre no le dice nada y la pregunta solo añadía ruido;
+  si la descarga falla, se avisa y Python sigue funcionando sin formato.
+
+## 1.2.1 — 2026-11-15
+
+- Instalación de una línea: la terminal nueva que se abre al terminar ya tiene
+  `entorno-dev`. Antes heredaba la tubería de `curl`, bash arrancaba no
+  interactivo, no leía `~/.bashrc` y el comando no aparecía.
+- El aviso «Update available» de pnpm desaparece: `updateNotifier: false` en el
+  `pnpm-workspace.yaml` de cada herramienta. La versión sigue fijada, así que el
+  aviso solo confundía.
+
+## 1.2.0 — 2026-11-15
+
+- Ruff: Debian 13 y Ubuntu 26.04 no lo empaquetan, así que deja de pedirse al
+  gestor del sistema. `scripts/instalar-ruff.sh` instala el binario oficial
+  0.17.5 con SHA-256 en `.tools/`, sin `sudo`, `pip` ni cambios en el sistema;
+  el instalador de alumnado lo ofrece una vez y el arranque lo añade al PATH.
+  El LSP exige 0.5.3 o posterior: una versión antigua avisa en `:EntornoInfo` en
+  lugar de arrancar un servidor roto. Documentado `ruff_lsp` como obsoleto.
+
+- Python: Ruff formatea al guardar como programa (`ruff format`), no como
+  servidor LSP, para no duplicar avisos con Pyright. Pyright pasa a diagnósticos
+  push: antes, al abrir un archivo, a veces no mostraba nada hasta escribir.
+
+- `vim.highlight` estaba deprecado en Neovim 0.12 y mostraba un aviso en cada
+  yank; ahora usa `vim.hl.on_yank`, sin avisos en `:checkhealth`.
+
+- tmux: los avisos PREFIJO/COPIA/ZOOM vuelven a mostrarse como etiquetas. Las
+  comas de sus estilos partían la condición `#{?}` y dejaban texto suelto en la
+  barra inferior.
+
+- Instalador de una línea (`install.sh`): descarga o actualiza el
+  repositorio y delega en el instalador de alumnado, leyendo las preguntas de
+  `/dev/tty` para que funcione al ejecutarse como `curl | bash`.
+
+- Las preguntas de los instaladores van enmarcadas con líneas y en tres líneas
+  de texto: qué se pregunta, qué escribir y qué ocurre si no se escribe nada.
+
+- El instalador abre con la cabeza de Ifuru y la firma `by IFL ·
+  entorno-nvim`, igual que la bienvenida; antes mostraba las letras IFL.
+
+- La instalación de una línea se destaca al inicio de la sección de alumnado
+  del README, con el paso a paso como alternativa.
+
+- `CONTEXTO_INICIAL.md` se mueve a `docs/historia/contexto-inicial.md` con una
+  nota de documento histórico, y `AGENTS.md` queda marcado como documentación
+  interna de desarrollo. Ninguno lo lee el entorno ni hace falta para usarlo.
+
+- La bienvenida muestra la versión del entorno junto a «Neovim de Isaías»,
+  leída de `VERSION`, para identificar la copia en uso.
+
+- Iconos: `:EntornoIconos` activa, desactiva y guarda la elección en
+  `.xdg/iconos`, y la aplica sin reiniciar el editor. El árbol de archivos, la
+  barra inferior y la bienvenida comparten ahora el mismo interruptor, de modo
+  que sin Nerd Font no quedan cuadros ni huecos. El instalador de alumnado avisa
+  dónde se instala la fuente en Windows/WSL2 y en Linux; nadie cambia de modo
+  por su cuenta y el defecto sigue siendo el de antes.
+
+- Bienvenida: la cabeza de Ifuru en bloques Unicode sustituye a las letras IFL;
+  el logo se muestra desde 28 filas.
+
+- git-delta como mejora opcional de lazygit: integración local para Neovim/tmux,
+  aviso de requisito y oferta en instaladores sin bloquear si falta.
+
+- Markdown largo: la ventana docs sitúa la lectura al principio, usando el modo
+  de desplazamiento de tmux y sin paginador externo.
+- TypeScript/TSX: el formateador LSP ya instalado inserta los puntos y coma
+  sintácticos al guardar, además de ajustar la sangría. Espacio uf lo desactiva.
+
+- Lectura Markdown con mdcat: Espacio m r abre el archivo guardado en una ventana
+  tmux docs reutilizable; Espacio m d permite elegir documentación del proyecto.
+  r recarga y q cierra y devuelve el foco al editor. Disponible en todos los
+  perfiles, sin paginador ni instalación automática; no altera el flujo PDF.
+
+- `entorno-dev .` respeta la carpeta actual aunque sea una subcarpeta de un
+  repositorio Git. Antes subía a su raíz y podía reutilizar la sesión de otro
+  ejercicio. Las rutas explícitas tienen sesión propia; el selector conserva
+  la búsqueda de repositorios. Documentado el alias que transmite argumentos.
+- Validación HTML local con html-validate 11.16.2: atributos mal escritos,
+  ids repetidos, etiquetas desconocidas y cierres incorrectos. Diagnósticos
+  automáticos incluso sin guardar, visibles con `gl`, sin analizar estilo ni
+  exigir documento completo a un fragmento. Incluida en el instalador web.
+- Emmet en HTML/CSS con `Ctrl+j`, compartido con las plantillas existentes.
+  `clg` en JS/TS y `!` en HTML conservan su expansión. Plugin fijado por commit,
+  sin Node ni servidor adicional. Tab mantiene su comportamiento.
 - **Perfil único del alumnado**: `instalar-alumno.sh` instala web, Bash,
   Python y Docker sin preguntar. `--perfil dwec`/`si` se aceptan y equivalen.
 - Menú de `Espacio` reorganizado al estilo LazyVim: `b` archivos abiertos,

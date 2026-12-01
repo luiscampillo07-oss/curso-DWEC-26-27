@@ -30,12 +30,40 @@ export ENTORNO_NVIM_EXPECTED_VERSION="${NVIM_EXPECTED_VERSION:-}"
   "+qa"
 
 "$SCRIPT_DIR/arrancar.sh" --headless \
+  "+lua local ok, err = pcall(dofile, vim.env.ENTORNO_NVIM_ROOT .. '/tests/comprobar_emmet.lua'); if not ok then vim.api.nvim_err_writeln(err); vim.cmd('cquit 1') end" \
+  "+qa!"
+
+"$SCRIPT_DIR/arrancar.sh" --headless \
+  "+lua local ok, err = pcall(dofile, vim.env.ENTORNO_NVIM_ROOT .. '/tests/comprobar_html_validation.lua'); if not ok then vim.api.nvim_err_writeln(err); vim.cmd('cquit 1') end" \
+  "+qa!"
+
+"$SCRIPT_DIR/arrancar.sh" --headless \
   "+lua local ok, err = pcall(dofile, vim.env.ENTORNO_NVIM_DASHBOARD_TEST); if not ok then vim.api.nvim_err_writeln(err); vim.cmd('cquit 1') end" \
   "+qa"
 
+"$SCRIPT_DIR/arrancar.sh" --headless \
+  "+lua local ok, err = pcall(dofile, vim.env.ENTORNO_NVIM_ROOT .. '/tests/comprobar_iconos.lua'); if not ok then vim.api.nvim_err_writeln(err); vim.cmd('cquit 1') end" \
+  "+qa!"
+
+"$SCRIPT_DIR/arrancar.sh" --headless \
+  "+lua local ok, err = pcall(dofile, vim.env.ENTORNO_NVIM_ROOT .. '/tests/comprobar_vista_explorador.lua'); if not ok then vim.api.nvim_err_writeln(err); vim.cmd('cquit 1') end" \
+  "+qa!"
+
 "$PROJECT_ROOT/tests/comprobar_temas.sh"
 
+"$SCRIPT_DIR/arrancar.sh" --headless \
+  "+lua local ok, err = pcall(dofile, vim.env.ENTORNO_NVIM_ROOT .. '/tests/comprobar_markdown_view.lua'); if not ok then vim.api.nvim_err_writeln(err); vim.cmd('cquit 1') end" \
+  "+qa!"
+python3 "$PROJECT_ROOT/tests/comprobar_markdown_view.py"
+python3 "$PROJECT_ROOT/tests/comprobar_delta.py"
+python3 "$PROJECT_ROOT/tests/comprobar_instalador_entrada.py"
+
+"$SCRIPT_DIR/arrancar.sh" --headless \
+  "+lua local ok, err = pcall(dofile, vim.env.ENTORNO_NVIM_ROOT .. '/tests/comprobar_formato_typescript.lua'); if not ok then vim.api.nvim_err_writeln(err); vim.cmd('cquit 1') end" \
+  "+qa!"
+
 "$PROJECT_ROOT/tests/comprobar_tmux.sh"
+sh "$PROJECT_ROOT/tests/comprobar_directorio.sh"
 "$PROJECT_ROOT/tests/comprobar_activacion.sh"
 "$PROJECT_ROOT/tests/comprobar_markdown_pdf.sh"
 "$PROJECT_ROOT/tests/comprobar_instalacion.sh"

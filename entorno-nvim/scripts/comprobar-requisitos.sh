@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-SCRIPT_DIR=$(CDPATH= cd "$(dirname "$0")" && pwd)
+SCRIPT_DIR=$(CDPATH='' cd "$(dirname "$0")" && pwd)
 PROJECT_ROOT=$(dirname "$SCRIPT_DIR")
 . "$SCRIPT_DIR/lib/versiones.sh"
 . "$SCRIPT_DIR/lib/comun.sh"
@@ -83,6 +83,8 @@ command_required fzf fzf
 command_required fd fd fdfind
 command_required ripgrep rg
 command_required lazygit lazygit
+command_optional 'git-delta (diffs de lazygit)' delta
+command_optional 'mdcat (lectura Markdown)' mdcat
 command_optional Pandoc pandoc
 if command -v chromium >/dev/null 2>&1; then
   ok navegador "$(command -v chromium)"
@@ -127,7 +129,7 @@ else
 fi
 
 if [ -x "$NVIM_BIN" ] && [ "$("$NVIM_BIN" --version | sed -n '1s/^NVIM v//p')" = "$ENTORNO_NVIM_VERSION" ] \
-  && { [ "$(uname -s):$(uname -m)" != Linux:x86_64 ] || [ "$(entorno_sha256 "$NVIM_BIN")" = "$ENTORNO_NVIM_BINARY_SHA256" ]; }; then
+  && { [ -z "$ENTORNO_NVIM_PLATFORM" ] || [ "$(entorno_sha256 "$NVIM_BIN")" = "$ENTORNO_NVIM_PLATFORM_BINARY_SHA256" ]; }; then
   ok Neovim "$NVIM_BIN ($ENTORNO_NVIM_VERSION)"
 else falta Neovim "ejecuta scripts/instalar-neovim.sh"; fi
 if [ -x "$TREE_SITTER_BIN" ] && [ "$("$TREE_SITTER_BIN" --version | awk '{ print $2 }')" = "$ENTORNO_TREE_SITTER_VERSION" ] \

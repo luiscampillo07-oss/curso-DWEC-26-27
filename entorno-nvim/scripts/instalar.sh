@@ -111,6 +111,7 @@ clasificar() {
   entorno_fd_bin >/dev/null 2>&1 || anadir_falta fd 'fd o fdfind' esencial
   command -v rg >/dev/null 2>&1 || anadir_falta ripgrep ripgrep esencial
   command -v lazygit >/dev/null 2>&1 || anadir_falta lazygit lazygit esencial
+  command -v delta >/dev/null 2>&1 || anadir_falta git-delta 'git-delta (diffs de lazygit)' opcional
   command -v curl >/dev/null 2>&1 || anadir_falta curl curl esencial
   command -v tar >/dev/null 2>&1 || anadir_falta tar tar esencial
   command -v unzip >/dev/null 2>&1 || anadir_falta unzip unzip esencial
@@ -163,7 +164,9 @@ paquetes_de() {
 ejecutar_comando_sistema() {
   comando=$1
   printf '\nSe va a ejecutar:\n  %s\n' "$comando"
-  printf '¿Continuar? [s/N]: '
+  entorno_preguntar '¿Instalar estos programas del sistema?' \
+    'Escribe s y Enter (pedira tu contrasena).' \
+    'Enter o n para cancelar.'
   respuesta=
   if [ -r /dev/tty ]; then
     read -r respuesta < /dev/tty || respuesta=
@@ -287,5 +290,26 @@ entorno_lanzador_ok=1
 "$SCRIPT_DIR/instalar-entorno-dev.sh" || entorno_lanzador_ok=0
 entorno_resumen_instalacion profesor completa
 
+# Ruff formatea Python al guardar. Igual que en el perfil de alumnado: binario
+# verificado en .tools/, sin preguntar y sin bloquear.
+ruff_vendorizado="$ENTORNO_TOOLS_ROOT/ruff-$ENTORNO_RUFF_VERSION/bin/ruff"
+if [ ! -x "$ruff_vendorizado" ] && ! command -v ruff >/dev/null 2>&1; then
+  entorno_fase "Ruff para Python"
+  "$SCRIPT_DIR/instalar-ruff.sh" \
+    || printf '%s\n' 'AVISO: no se instalo ruff; Python funciona sin formato automatico.'
+fi
+
 # Consentimiento separado: --yes no autoriza cambiar la shell.
 sh "$SCRIPT_DIR/configurar-path.sh"
+
+if ! command -v entorno-dev >/dev/null 2>&1 && [ -x "$HOME/.local/bin/entorno-dev" ] \
+  && [ "${ENTORNO_NVIM_BOOTSTRAP:-0}" != 1 ]; then
+  entorno_marco 'Falta un paso: activa entorno-dev en esta terminal' \
+    'Escribe:  exec $SHELL -l' \
+    'O ahora mismo:  export PATH="$HOME/.local/bin:$PATH"'
+fi
+
+# Recordatorio final: es el comando que resuelve las dudas de la siguiente clase.
+entorno_marco 'Para actualizar el entorno otro dia' \
+  "  cd $PROJECT_ROOT && ./scripts/actualizar.sh" \
+  'Descarga las novedades y reinstala con tu perfil.'

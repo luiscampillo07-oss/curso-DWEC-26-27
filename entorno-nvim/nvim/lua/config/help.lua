@@ -14,6 +14,8 @@ function M.setup()
       "gra        Arreglar el error bajo el cursor (importar, etc.)",
       "Espacio s  Insertar plantilla (lista con buscador)",
       "Espacio gg Git con lazygit",
+      "Espacio mr Leer Markdown con mdcat (r: recargar, q: cerrar)",
+      "Espacio md Elegir documentación Markdown del proyecto",
       "F1         Esta ayuda",
       "",
       "ARCHIVOS Y VENTANAS",
@@ -89,7 +91,9 @@ function M.setup()
       "REVISAR ERRORES Y ENTENDER EL CÓDIGO",
       "[d / ]d    Error anterior / siguiente",
       "K          Tipo y documentación del símbolo",
+      "Ctrl+s     Parámetros al escribir una llamada (modo insertar)",
       "gl         Errores de esta línea",
+      "           HTML: atributos mal escritos, ids y cierres incorrectos",
       "Espacio ld Errores del archivo",
       "Espacio fd Errores de todo el proyecto, con buscador",
       "gra        Arreglos rápidos: importar, corregir... (Espacio la)",
@@ -123,6 +127,9 @@ function M.setup()
       "           Dockerfile: node, vite, nginx, python, debian...",
       "           compose.yaml: compose, build, mysql, lamp...",
       "           .css: centrar, flex, grid, media, vars, reset...",
+      "           HTML/CSS: también Emmet con Ctrl+j (sin < inicial)",
+      "           p*5: cinco párrafos; p#average: párrafo con id",
+      "           p#nota$*5: ids nota1...nota5; ul>li*3: lista",
       "Ctrl+l/h   Campo siguiente/anterior del snippet",
       "           Esc termina la edición del snippet",
       "",
@@ -134,6 +141,8 @@ function M.setup()
       "  t        Activar / desactivar",
       "",
       "Espacio    Menú de acciones; z muestra ayuda de pliegues",
+      "c          Abrir chuleta ampliada en tmux (requiere Internet la primera vez)",
+      "w          Abrir chuleta original en el navegador",
       "q / Esc    Cerrar esta ayuda",
     }
     local buf = vim.api.nvim_create_buf(false, true)
@@ -149,6 +158,13 @@ function M.setup()
       style = "minimal", border = "rounded", title = " Teclas habituales ",
     })
     vim.wo[win].wrap = true
+    vim.keymap.set("n", "c", function()
+      vim.api.nvim_win_close(win, true)
+      require("config.chuleta").open()
+    end, { buffer = buf, silent = true, desc = "Abrir chuleta ampliada" })
+    vim.keymap.set("n", "w", function()
+      require("config.chuleta").web()
+    end, { buffer = buf, silent = true, desc = "Abrir chuleta en navegador" })
     for _, key in ipairs({ "q", "<Esc>" }) do
       vim.keymap.set("n", key, function()
         if vim.api.nvim_win_is_valid(win) then vim.api.nvim_win_close(win, true) end

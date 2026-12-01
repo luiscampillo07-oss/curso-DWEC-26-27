@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-SCRIPT_DIR=$(CDPATH= cd "$(dirname "$0")" && pwd)
+SCRIPT_DIR=$(CDPATH='' cd "$(dirname "$0")" && pwd)
 PROJECT_ROOT=$(dirname "$SCRIPT_DIR")
 . "$SCRIPT_DIR/lib/versiones.sh"
 . "$SCRIPT_DIR/lib/rutas.sh"
@@ -29,6 +29,7 @@ USO
 
   Prepara el entorno completo del alumnado: HTML, CSS, JavaScript,
   TypeScript, React, Tailwind, Bash, Python, Dockerfile y Docker Compose.
+  Detecta Linux x86_64 y ARM64, incluido Windows con WSL2.
   Si faltan programas del sistema, te ofrecerá instalarlos. Para
   actualizar más adelante: ./scripts/actualizar.sh
 
@@ -92,9 +93,9 @@ done
 }
 
 case "$ENTORNO_OS:$ENTORNO_ARCH" in
-  Linux:x86_64) ;;
+  Linux:x86_64 | Linux:aarch64 | Linux:arm64) ;;
   *)
-    printf 'Error: el instalador de alumnado admite Linux x86_64; detectado %s %s.\n' \
+    printf 'Error: el instalador de alumnado admite Linux x86_64 y ARM64 (también WSL2); detectado %s %s.\n' \
       "$ENTORNO_OS" "$ENTORNO_ARCH" >&2
     exit 1
     ;;
@@ -113,7 +114,9 @@ if entorno_ruta_windows_wsl "$PROJECT_ROOT"; then
   printf '\n'
   entorno_explicar_ruta_windows "$PROJECT_ROOT"
   if [ "$solo_comprobar" -eq 0 ] && [ -t 0 ]; then
-    printf '%s' '¿Continuar aquí de todos modos? [s/N]: '
+    entorno_preguntar 'Esta carpeta anda lenta en WSL2' \
+      'Escribe s y Enter para continuar aqui de todos modos.' \
+      'Enter para cancelar (recomendado: clonar en ~).'
     IFS= read -r respuesta_ruta || respuesta_ruta=
     case "$respuesta_ruta" in
       s | S | si | Si | SI | sí | Sí) ;;
@@ -138,18 +141,18 @@ else
   printf '%s\n' '  No cambia tu Neovim ni tu tmux habituales.'
   if [ "$inicio_sin_pausa" -eq 0 ]; then
     [ -t 0 ] || error_uso 'no hay terminal para confirmar. Usa --yes para empezar sin pausa.'
-    printf '\n%s' 'Pulsa Enter para comenzar (Ctrl+C cancela): '
+    entorno_preguntar 'Pulsa Enter para empezar' \
+      'Ctrl+C cancela sin tocar nada.' \
+      'Enter no autoriza sudo: los paquetes se preguntan aparte.'
     IFS= read -r inicio_respuesta || exit 1
     if [ -n "$inicio_respuesta" ]; then
       printf '%s\n' 'Cancelado: solo Enter confirma el inicio.'
       exit 0
     fi
   fi
-  mkdir -p "$(dirname "$PERFIL_GUARDADO")"
-  printf '%s\n' "$perfil" > "$PERFIL_GUARDADO"
 fi
 
-herramientas='git tmux curl tar xz fzf rg shellcheck'
+herramientas='git tmux curl tar xz fzf rg shellcheck python3'
 faltan=
 for herramienta in $herramientas; do
   command -v "$herramienta" >/dev/null 2>&1 || faltan="$faltan $herramienta"
@@ -158,7 +161,7 @@ entorno_fd_bin >/dev/null 2>&1 || faltan="$faltan fd"
 [ -s /etc/ssl/certs/ca-certificates.crt ] || faltan="$faltan ca-certificates"
 faltan=${faltan# }
 
-# Recomendados: formato automático de Bash (shfmt) y Python (ruff).
+# Recomendados: formato Bash/Python y diffs de lazygit con delta.
 # Solo se ofrecen si el gestor de paquetes los tiene; nunca bloquean.
 paquete_disponible() {
   case "$ENTORNO_DISTRO" in
@@ -169,8 +172,10 @@ paquete_disponible() {
 }
 opcionales=
 if [ "$solo_comprobar" -eq 0 ]; then
-  for opcional in shfmt ruff; do
-    command -v "$opcional" >/dev/null 2>&1 && continue
+  for opcional in shfmt git-delta; do
+    ejecutable=$opcional
+    [ "$opcional" != git-delta ] || ejecutable=delta
+    command -v "$ejecutable" >/dev/null 2>&1 && continue
     if paquete_disponible "$opcional"; then opcionales="$opcionales $opcional"; fi
   done
 fi
@@ -178,14 +183,16 @@ opcionales=${opcionales# }
 
 if [ -z "$faltan" ] && [ -n "$opcionales" ]; then
   entorno_fase "Programas recomendados"
-  printf 'Recomendados para formatear al guardar: %s\n' "$opcionales"
+  printf 'Recomendados para formato y lectura de cambios: %s\n' "$opcionales"
   case "$ENTORNO_DISTRO" in
     arch | cachyos | omarchy) comando_opc="sudo pacman -S --needed $opcionales" ;;
     *) comando_opc="sudo apt-get install -y $opcionales" ;;
   esac
   printf 'Comando: %s\n' "$comando_opc"
   if [ "$sistema" != no ] && [ -t 0 ]; then
-    printf '%s' '¿Instalarlos ahora? Se te pedirá tu contraseña (Enter o s = sí; n = no): '
+    entorno_preguntar '¿Instalar los programas recomendados?' \
+      'Escribe s y Enter (pedira tu contrasena de Linux).' \
+      'Enter o n para continuar sin ellos.'
     IFS= read -r respuesta_opc || respuesta_opc=n
     case "$respuesta_opc" in
       '' | s | S | si | Si | SI | sí | Sí | y | Y)
@@ -198,6 +205,17 @@ if [ -z "$faltan" ] && [ -n "$opcionales" ]; then
 fi
 if [ -n "$faltan" ] && [ -n "$opcionales" ]; then
   faltan="$faltan $opcionales"
+fi
+
+# Ruff formatea Python al guardar. Va como el resto del entorno: binario
+# oficial verificado en .tools/, sin preguntar (al alumnado el nombre no le dice
+# nada) y sin bloquear la instalacion si falla la descarga.
+ruff_vendorizado="$ENTORNO_TOOLS_ROOT/ruff-$ENTORNO_RUFF_VERSION/bin/ruff"
+if [ "$solo_comprobar" -eq 0 ] && [ ! -x "$ruff_vendorizado" ] \
+  && ! command -v ruff >/dev/null 2>&1; then
+  entorno_fase "Ruff para Python"
+  "$SCRIPT_DIR/instalar-ruff.sh" \
+    || printf '%s\n' 'AVISO: no se instalo ruff; Python funciona sin formato automatico.'
 fi
 
 if [ -n "$faltan" ]; then
@@ -219,7 +237,11 @@ if [ -n "$faltan" ]; then
     arch | cachyos | omarchy)
       paquetes=
       for herramienta in $faltan; do
-        case "$herramienta" in rg) paquetes="$paquetes ripgrep" ;; *) paquetes="$paquetes $herramienta" ;; esac
+        case "$herramienta" in
+          rg) paquetes="$paquetes ripgrep" ;;
+          python3) paquetes="$paquetes python" ;;
+          *) paquetes="$paquetes $herramienta" ;;
+        esac
       done
       comando="sudo pacman -S --needed${paquetes} ca-certificates"
       ;;
@@ -252,8 +274,9 @@ if [ -n "$faltan" ]; then
       ;;
   esac
 
-  printf '\n%s\n' '¿Instalarlos ahora? Se te pedirá tu contraseña de Linux (sudo).'
-  printf '%s' 'Enter o s = sí; n = no: '
+  entorno_preguntar '¿Instalar los programas que faltan?' \
+    'Escribe s y Enter: pedira tu contrasena de Linux (sudo).' \
+    'Enter o n para cancelar; sin ellos no se puede instalar.'
   respuesta=
   if [ -t 0 ]; then
     read -r respuesta || respuesta=n
@@ -293,6 +316,10 @@ else
   "$SCRIPT_DIR/instalar-neovim.sh"
 fi
 
+entorno_fase "Integridad de Neovim"
+. "$SCRIPT_DIR/lib/comun.sh"
+entorno_verificar_sha256 "$NVIM_LOCAL" "$ENTORNO_NVIM_PLATFORM_BINARY_SHA256"
+
 version_instalada=$("$NVIM_LOCAL" --version | sed -n '1s/^NVIM v//p')
 [ "$version_instalada" = "$ENTORNO_NVIM_VERSION" ] || {
   printf 'Error: se esperaba Neovim %s y se encontro %s.\n' \
@@ -303,6 +330,9 @@ version_instalada=$("$NVIM_LOCAL" --version | sed -n '1s/^NVIM v//p')
 if [ "$solo_comprobar" -eq 0 ]; then
   entorno_fase "Node"
   "$SCRIPT_DIR/instalar-node.sh"
+  # Lo usa nvim-treesitter para compilar parsers y lo exige la comprobacion del nucleo.
+  entorno_fase "Tree-sitter"
+  "$SCRIPT_DIR/instalar-tree-sitter.sh"
   entorno_fase "Servidores web (HTML, CSS, JS, TS, React, Tailwind)"
   ENTORNO_SIN_FIXTURES=1 "$SCRIPT_DIR/instalar-lsp-web.sh"
   entorno_fase "Servidores de Bash y Python"
@@ -316,7 +346,7 @@ if [ "$solo_comprobar" -eq 1 ]; then
   plugins_faltan=0
   while IFS=' ' read -r plugin commit; do
     [ -n "$plugin" ] || continue
-    actual=$(git -C "$PROJECT_ROOT/.xdg/$ENTORNO_NVIM_VERSION/data/nvim/lazy/$plugin" rev-parse HEAD 2>/dev/null || true)
+    actual=$(git -C "${NVIM_XDG_ROOT:-$PROJECT_ROOT/.xdg/$ENTORNO_NVIM_VERSION}/data/nvim/lazy/$plugin" rev-parse HEAD 2>/dev/null || true)
     [ "$actual" = "$commit" ] || plugins_faltan=1
   done <<EOF
 $(sed -n 's/^[[:space:]]*"\([^"]*\)":.*"commit": "\([0-9a-f]*\)".*/\1 \2/p' "$PROJECT_ROOT/nvim/lazy-lock.json")
@@ -328,8 +358,10 @@ EOF
   NODE_LOCAL=$(entorno_node_dir)/bin/node
   [ -x "$NODE_LOCAL" ] && [ "$("$NODE_LOCAL" --version)" = "v$ENTORNO_NODE_VERSION" ] \
     || { printf '%s\n' "FALTA: Node local verificado." >&2; exit 1; }
+  [ -x "$ENTORNO_TOOLS_ROOT/tree-sitter-cli-$ENTORNO_TREE_SITTER_VERSION/bin/tree-sitter" ] \
+    || { printf '%s\n' "FALTA: tree-sitter CLI; ejecuta ./scripts/instalar-alumno.sh" >&2; exit 1; }
   WEB_LSP_BIN="$PROJECT_ROOT/tools/lsp-web/node_modules/.bin"
-  for ejecutable in typescript-language-server vscode-html-language-server \
+  for ejecutable in html-validate typescript-language-server vscode-html-language-server \
     vscode-css-language-server vscode-json-language-server tailwindcss-language-server
   do
     [ -x "$WEB_LSP_BIN/$ejecutable" ] || {
@@ -341,8 +373,10 @@ EOF
   PYRIGHT_LOCAL="$PROJECT_ROOT/tools/lsp-python/node_modules/.bin/pyright-langserver"
   [ -x "$BASHLS_LOCAL" ] || { printf '%s\n' "FALTA: Bash Language Server; ejecuta ./scripts/instalar-alumno.sh" >&2; exit 1; }
   [ -x "$PYRIGHT_LOCAL" ] || { printf '%s\n' "FALTA: Pyright; ejecuta ./scripts/instalar-alumno.sh" >&2; exit 1; }
-  [ -x "$PROJECT_ROOT/tools/lsp-docker/node_modules/.bin/docker-langserver" ] \
-    || { printf '%s\n' "FALTA: servidores de Docker; repite ./scripts/instalar-alumno.sh" >&2; exit 1; }
+  for ejecutable in docker-langserver docker-compose-langserver; do
+    [ -x "$PROJECT_ROOT/tools/lsp-docker/node_modules/.bin/$ejecutable" ] \
+      || { printf 'FALTA: %s; repite ./scripts/instalar-alumno.sh\n' "$ejecutable" >&2; exit 1; }
+  done
   if [ -f "${NVIM_XDG_ROOT:-$PROJECT_ROOT/.xdg/$ENTORNO_NVIM_VERSION}/data/nvim/site/spell/es.utf-8.spl" ]; then
     printf '%s\n' 'OK: diccionario español de ortografía.'
   else
@@ -360,7 +394,7 @@ entorno_ortografia_ok=1
 "$SCRIPT_DIR/instalar-ortografia.sh" || entorno_ortografia_ok=0
 entorno_fase "Arranque de Neovim"
 ENTORNO_PERFIL="$perfil" ENTORNO_IA=0 ENTORNO_SIN_LISTEN=1 NVIM_BIN="$NVIM_LOCAL" \
-  "$SCRIPT_DIR/arrancar.sh" --headless "+lua print('OK: Neovim alumno arranca')" +qa
+  "$SCRIPT_DIR/arrancar.sh" --headless "+lua if vim.v.errmsg ~= '' then vim.api.nvim_err_writeln(vim.v.errmsg); vim.cmd('cquit 1') end; print('OK: Neovim alumno arranca')" +qa
 printf '\n'
 entorno_fase "Lanzador entorno-dev"
 entorno_lanzador_ok=1
@@ -371,18 +405,52 @@ case ":$PATH:" in
   *":$HOME/.local/bin:"*) path_preparado=1 ;;
 esac
 
+mkdir -p "$(dirname "$PERFIL_GUARDADO")"
+printf '%s\n' "$perfil" > "$PERFIL_GUARDADO"
+
 entorno_resumen_instalacion "$perfil" alumnado
 
 if [ "$path_preparado" -eq 0 ]; then
+  entorno_marco 'Tu terminal aun no conoce entorno-dev' \
+    'Ocurre hasta que abras una terminal nueva.' \
+    'Al final de esta instalacion se ofrece activarlo.'
+fi
+
+# Informativo: no instala fuentes ni cambia nada. Ver docs/alumno.md#iconos.
+nerd_font=0
+if [ "$ENTORNO_IS_WSL" != 1 ] && command -v fc-list >/dev/null 2>&1 \
+  && fc-list 2>/dev/null | grep -qi 'nerd font'; then
+  nerd_font=1
+fi
+if [ "$nerd_font" -eq 0 ]; then
+  printf '\n%s\n' 'ICONOS DE LA TERMINAL'
   cat <<'EOF'
-
-Tu shell actual todavia no incluye ~/.local/bin en PATH. Activalo ahora con:
-  export PATH="$HOME/.local/bin:$PATH"
-
-Despues podras ejecutar directamente `entorno-dev`. Las terminales nuevas de
-Ubuntu suelen incorporar ~/.local/bin automaticamente una vez que existe.
+  Si el editor muestra cuadros o huecos en lugar de iconos, su terminal no
+  tiene una fuente Nerd Font. No es un error: todo funciona igual en texto.
+    - Pasar a texto:   escriba :EntornoIconos 0 dentro del editor.
+    - Volver a iconos: escriba :EntornoIconos 1
 EOF
+  if [ "$ENTORNO_IS_WSL" = 1 ]; then
+    printf '%s\n' '  En WSL la fuente se instala en Windows, no en Ubuntu.' \
+      '  Pasos concretos: docs/alumno.md, seccion "Iconos de la terminal".'
+  else
+    printf '%s\n' '  Instalar la fuente: docs/alumno.md, seccion "Iconos de la terminal".'
+  fi
 fi
 
 # Consentimiento separado: --yes no autoriza cambiar la shell.
 sh "$SCRIPT_DIR/configurar-path.sh"
+
+# El script no puede cambiar el PATH de la terminal que lo lanzo: se indica la
+# orden exacta, que es lo unico que hace falta.
+if ! command -v entorno-dev >/dev/null 2>&1 && [ -x "$HOME/.local/bin/entorno-dev" ] \
+  && [ "${ENTORNO_NVIM_BOOTSTRAP:-0}" != 1 ]; then
+  entorno_marco 'Falta un paso: activa entorno-dev en esta terminal' \
+    'Escribe:  exec $SHELL -l' \
+    'O ahora mismo:  export PATH="$HOME/.local/bin:$PATH"'
+fi
+
+# Recordatorio final: es el comando que resuelve las dudas de la siguiente clase.
+entorno_marco 'Para actualizar el entorno otro dia' \
+  "  cd $PROJECT_ROOT && ./scripts/actualizar.sh" \
+  'Descarga las novedades y reinstala con tu perfil.'

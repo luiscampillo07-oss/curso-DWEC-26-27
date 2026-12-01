@@ -1,5 +1,62 @@
 # Decisiones e inventario
 
+## Validación HTML local (2026-10-23)
+
+Dependencia directa `html-validate` 11.16.2 en `tools/lsp-web`, fijada por
+versión exacta y lockfile. Compatible con el Node 24.21.0 ya distribuido;
+publicada el 04/10, respeta la antigüedad mínima de siete días. No instala
+herramientas globales ni otro plugin de Neovim. Sus dependencias transitivas
+quedan fijadas por pnpm, con scripts de instalación bloqueados.
+
+El servidor HTML existente no valida el marcado. Esta herramienta permite
+señalar atributos desconocidos (`idddd`), ids repetidos, etiquetas desconocidas
+y cierres incorrectos. La alternativa sencilla es validar manualmente fuera
+del editor; compensa incorporarla para proporcionar diagnósticos al alumnado.
+Fuente y API: https://html-validate.org/guide/api/getting-started.html.
+
+El contenido se valida localmente por stdin, incluso sin guardar, sin enviar
+archivos a servicios externos. Una configuración fija evita cargar plugins o
+scripts de configuración del proyecto que se esté editando. Se priorizan
+errores del marcado sobre preferencias de estilo y no se exige documento
+completo a un fragmento HTML.
+
+Se añadieron doce paquetes nuevos (dependencia directa y transitivas), sin
+actualizar los servidores existentes. Se ignoran reglas de estilo y se aceptan
+custom elements con guion. Pruebas funcionales: atributos, duplicados, cierre
+de input, elementos desconocidos, limpieza al corregir, fragmentos, caracteres
+Unicode y resultados obsoletos. La comunicación Node/Neovim requiere ejecutar
+estas pruebas fuera del sandbox: dentro, Node no devuelve stdout mediante
+vim.system en este entorno; fuera sí, comprobado con un proceso mínimo.
+
+Auditoría pnpm del 23/10: 48 dependencias, cero avisos conocidos. La prueba
+específica de Neovim pasa y la activación en la sesión del señor produjo tres
+diagnósticos HTML, sin modificar su texto.
+
+## Emmet con la misma tecla de las plantillas (2026-10-22)
+
+Dependencia directa `mattn/emmet-vim`, commit
+`92ef2f74f4093edc99db5e9e4cf7e40116a85bd6`, fijado también en lazy-lock.json.
+Resuelve abreviaturas HTML/CSS, multiplicación y estructuras anidadas que las
+plantillas estáticas no interpretan. Alternativa sencilla: snippets y duplicar
+líneas; compensa añadirlo para aprender y escribir HTML con menos pasos.
+No añade dependencias transitivas, builds, Node ni servidor LSP.
+Fuente e instrucciones revisadas: https://github.com/mattn/emmet-vim.
+
+Se carga solo en HTML/CSS y no instala sus atajos globales. Ctrl+j da prioridad
+a una plantilla propia exacta; si no existe, expande Emmet. En línea vacía
+conserva el selector de plantillas. Los otros lenguajes conservan mini.snippets,
+incluido `clg` en JS/TS. Tab y los saltos Ctrl+l/h no se reasignan.
+El plugin se instala con `scripts/instalar-plugins.sh` dentro del estado aislado
+del repositorio; no se modifica la configuración activa de Neovim.
+
+Verificación 22/10: `tests/comprobar_emmet.lua` pasa pulsando Ctrl+j mediante
+feedkeys: repetición, ids, bloque DAW, script, `!`, `main`, `clg` en JS/TS y
+plantilla/CSS Emmet dentro de una regla. Añadida a `scripts/comprobar.sh`.
+Núcleo y edición pasan; checkhealth termina sin entradas ERROR, con avisos
+de herramientas opcionales, tipos de archivo, depreciación y paquetes.
+El sandbox bloquea sockets de Neovim/fzf; núcleo/edición/salud se comprobaron
+fuera del sandbox, conservando los directorios aislados del repositorio.
+
 ## Objetivos entendidos
 
 El objetivo técnico es construir una configuración Lua modular para Neovim
@@ -360,3 +417,209 @@ El menú de `Espacio` toma la organización de LazyVim sin copiar su código:
 ejecutar el archivo, `u` opciones. `Esc` limpia la búsqueda, como en
 LazyVim; `Espacio d`, `h` y `q` salen del primer nivel. Los avisos se
 limitan a una línea: si no caben, Neovim pide ENTER y se come las teclas.
+
+
+## 2026-10-08 — Instalador de alumnado compatible con Linux ARM64
+
+El mismo `instalar-alumno.sh` admite x86_64, aarch64 y arm64, incluido WSL2
+sobre Windows ARM. Se eliminan las dos restricciones x86_64 (entrada y
+Neovim); Node ya disponía de artefacto ARM64 fijado. No se añaden dependencias
+ni se cambia el carril completo del profesor (LuaLS/Tree-sitter).
+
+Neovim conserva la versión 0.12.4: tarball ARM64 oficial con digest publicado
+por la API de GitHub, comprobado sobre la descarga, y SHA-256 del binario
+extraído fijado. Se verifica también el binario existente antes de continuar.
+Los paquetes apt/pacman conservan sus nombres y su consentimiento; el gestor
+selecciona la arquitectura nativa. ARM32 se rechaza antes de modificar nada.
+No se certifica una instalación real en WSL ARM64 sin el portátil del alumno.
+Fuente: https://github.com/neovim/neovim/releases/tag/v0.12.4.
+
+Validación: `sh -n` de los scripts modificados, `git diff --check`, pruebas
+interactivas existentes (`tests/comprobar_instalador_entrada.py`) y
+`python3 tests/comprobar_arm.py /tmp/entorno-nvim-arm64.tar.gz` pasadas.
+La última usa uname simulado y el tarball oficial descargado: comprueba
+entrada del instalador en modo lectura, extracción, SHA-256 y rechazo de
+una descarga corrupta. No ejecuta el binario ARM ni instala paquetes.
+En la primera pasada ShellCheck no estaba disponible; se añadió una
+comprobación con el binario oficial temporal en la segunda revisión.
+
+
+### Segunda revisión y publicación — 2026-10-08
+
+- Se requiere Python 3 para ejecutar ejercicios; el paquete se llama `python3`
+  en Debian/Ubuntu y `python` en Arch/CachyOS. Es una dependencia directa del
+  flujo Python, no un paquete npm ni una instalación global añadida aquí.
+- El perfil se guarda tras finalizar, la comprobación respeta XDG alternativo
+  y detecta también Docker Compose ausente. El arranque falla si Neovim
+  registra un error, y el Neovim existente se verifica antes de ejecutarlo.
+- README: un solo script para x86_64/ARM64, primera instalación, recuperación
+  tras el rechazo ARM y actualización sin recomendar descartar cambios.
+- Instalación limpia real x86_64 en copia de archivos versionados bajo `/tmp`,
+  con HOME temporal y `--yes --sin-sistema`: Neovim 0.12.4, Node 24.21.0,
+  plugins fijados, LSP web/Bash/Python/Docker, diccionario y lanzador preparados.
+  Repetición y `--comprobar` pasadas. No se ejecutaron apt/pacman ni sudo.
+  El anfitrión es Omarchy x86_64; no equivale a probar Debian/WSL limpios.
+- Pruebas funcionales LSP web y Python pasadas. Dentro de la sandbox los
+  servidores se cerraban al iniciar; repetidas fuera del aislamiento de
+  procesos sobre la misma copia temporal pasaron. `checkhealth` sin ERROR;
+  hay avisos de proveedores opcionales y de plugins empaquetados.
+- ARM64: tarballs oficiales Neovim/Node descargados y hashes fijados
+  comprobados, Node/Corepack/npm presentes, extracción Neovim y rechazo de
+  corrupción pasados. Detección y comandos de paquetes simulados para
+  x86_64/aarch64/arm64 en Debian/Ubuntu/Arch/CachyOS; ARM32 rechazado.
+  No se han ejecutado binarios ARM ni instalado sobre WSL ARM real.
+- Pruebas de entrada/cancelación, comprobación con XDG alternativo y Docker
+  Compose ausente, `sh -n` y `git diff --check` pasadas. ShellCheck 0.11.0
+  oficial descargado y verificado en `/tmp`: análisis con `-x -P scripts
+  -e SC2034,SC1007` pasado (excluye variables de bibliotecas compartidas y
+  el patrón CDPATH vacío preexistente en auxiliares).
+
+Pendiente de campo: el alumno debe probar instalación y uso en WSL2 ARM64;
+si falla, conservar mensaje completo, `uname -m` y distribución, sin secretos.
+
+
+### Aclaración del actualizador — 2026-10-08
+
+Revisado `scripts/actualizar.sh`: descarga con `git pull --ff-only` y después
+invoca el instalador de alumnado. Si la instalación ARM falló antes de guardar
+el perfil, la rama por defecto también invoca `instalar-alumno.sh`, con pausa
+Enter; no el instalador completo del profesor. El README recomienda ahora
+el actualizador también para ese caso. Git manual solo si el script no existe.
+
+## TypeScript: puntos y coma al guardar — 2026-11-06
+
+El formato al guardar ya existía. Se añade typescript.format.semicolons = "insert"
+a ts_ls, usando el servidor instalado, sin Prettier ni nuevas dependencias.
+La sangría sigue las opciones del buffer (por defecto dos espacios). No se añade
+un punto y coma ciegamente a cada línea: el formateador respeta bloques y cadenas.
+Espacio uf conserva la desactivación. Prueba real con BufWritePre, servidor
+TypeScript y archivo temporal: sangría, declaraciones/llamadas, llaves sin ;,
+cadena con ; interno, idempotencia y desactivación.
+
+## Delta como mejora opcional de lazygit — 2026-11-06
+
+Dependencia directa opcional git-delta (ejecutable delta). Aporta resaltado del
+diff y números de línea; alternativa sencilla: renderizado nativo de lazygit.
+No sustituye lazygit ni cambia la configuración global de Git. Un lanzador
+común para Neovim y tmux añade un overlay del repositorio a la configuración
+existente; detecta la versión de lazygit para escoger diffRenderers (>=0.64)
+o pagers (anteriores). Si falta delta o la versión es desconocida, usa lazygit
+normal. El comprobador avisa sin bloquear; los instaladores ofrecen el paquete
+solo con la confirmación de sistema habitual, y alumnado solo si está disponible.
+No se fija el paquete del sistema; su versión real se registra en el cierre.
+
+Fuente: https://github.com/jesseduffield/lazygit/blob/master/docs/Custom_DiffRenderers.md
+
+## Iconos sin dependencias: interruptor único — 2026-11-15
+
+Problema: buena parte del alumnado usa WSL2 y ve cuadros en lugar de iconos.
+Una Nerd Font instalada dentro de la distribución no cambia nada, porque quien
+dibuja los glifos es Windows Terminal o la terminal de VS Code, con fuentes de
+Windows. No existe forma fiable de detectar la fuente del terminal: ni Windows
+Terminal ni VS Code la exponen, y `fc-list` solo ve el sistema Linux.
+
+Decisión: no se adivina ni se cambia el comportamiento de nadie. `config/iconos.lua`
+es la única fuente de verdad, con prioridad `ENTORNO_ICONOS` (sesión) >
+`.xdg/iconos` (persistente) > activados, que es lo que ya había. `:EntornoIconos`
+alterna, guarda y reaplica sin reiniciar: la barra y la bienvenida se redibujan y
+el árbol se reconstruye con `nvim-tree.setup()`, que el plugin documenta como
+reaplicable; después se reabre si estaba visible, porque `setup()` vacía la vista.
+Sin Nerd Font el árbol pasa a flechas ASCII `>` y `v` y deja de pedir devicons.
+
+Alternativa descartada: ASCII automático en WSL. Habría quitado los iconos a quien
+ya tenía la fuente instalada, es decir, roto algo para arreglar otra cosa. También
+se descartó preguntar en el instalador: rompe `--yes` y las instalaciones no
+interactivas.
+
+La fuente no se distribuye ni se instala sola: no hay descargas nuevas, ni cambios
+fuera del repositorio, ni privilegios. `docs/alumno.md` explica las tres rutas
+(Windows Terminal, VS Code, Linux) y el instalador imprime un aviso informativo
+solo cuando no detecta Nerd Font en Linux, o siempre en WSL2. Prueba
+`tests/comprobar_iconos.lua` cubre prioridad, persistencia y ausencia de glifos
+privados en árbol, barra y bienvenida.
+
+## Ruff sin gestor de paquetes — 2026-11-15
+
+Problema: la columna «Con ruff» del formato de Python era incumplible en las dos
+distribuciones obligatorias. Debian 13 y Ubuntu 26.04 no incluyen `ruff`
+(`apt-cache policy ruff` sin candidato, verificado en contenedores limpios), y
+`pip install ruff` choca con PEP 668 (entorno gestionado externamente): el alumno
+acababa en venv, `--break-system-packages` o `pipx` instalado a mano.
+
+Decisión: se trata como el resto de herramientas fijadas del proyecto. Nuevo
+`scripts/instalar-ruff.sh` descarga `ruff-x86_64-unknown-linux-gnu.tar.gz` o
+`ruff-aarch64-unknown-linux-gnu.tar.gz` de la release 0.17.5, verifica SHA-256,
+comprueba que el archivo contiene un único ejecutable, valida `ruff --version` y
+lo deja en `.tools/ruff-0.17.5/bin/`. Sin `sudo`, sin `pip`, sin red en cada
+arranque. `arrancar.sh` antepone esa ruta al PATH y `config/lsp.lua` solo activa
+`ruff server` con 0.5.3 o posterior; si detecta una versión anterior, avisa y no
+arranca un servidor que fallaría.
+
+Alternativas descartadas: `pipx` (otra dependencia y otra descarga, no está en
+Debian por defecto), `pip --break-system-packages` (rompe el sistema del alumno)
+y añadir el paquete de terceros de turno. En macOS no se distribuye artefacto y
+se remite a `brew`/`pipx`: el entorno funciona sin ruff.
+
+Nadie cambia de comportamiento sin pedirlo: el instalador de alumnado ofrece el
+binario una vez, de forma interactiva, y en instalación desatendida (`--yes`) lo
+omite. Prueba real: instalación y detección por el cliente LSP `ruff` en un
+búfer Python, con `:EntornoInfo` mostrándolo disponible.
+
+## Ruff como formateador y Pyright en modo push — 2026-11-15
+
+Dos hallazgos al probar ruff dentro del editor, medidos con arranques repetidos
+sobre el fixture de Python:
+
+1. Con ruff activo como servidor LSP, Pyright dejaba de publicar diagnósticos en
+   uno de cada tres arranques. No era culpa de ruff: ocurría igual sin él.
+   Neovim 0.12 consulta diagnósticos (`textDocument/diagnostic`) al adjuntar el
+   cliente y Pyright, todavía analizando el proyecto, no respondía; después solo
+   se refrescaban al modificar el búfer. Consecuencia real: abrir un archivo
+   Python sin errores visibles hasta escribir algo.
+2. Dos clientes consultando diagnósticos duplicaban avisos (F821 de Ruff y
+   «undefined variable» de Pyright en la misma línea).
+
+Decisión: `ruff` no se configura como cliente LSP. El formato al guardar ejecuta
+`ruff format --stdin-filename <archivo> -` con el contenido del búfer y aplica
+la salida (2 s de límite; si falla, formato LSP habitual). Pyright se configura
+con `capabilities = { textDocument = { diagnostic = false } }`, de modo que use
+diagnósticos push: publica al abrir y en cada cambio. Verificado con tres
+arranques consecutivos del test de Python y con un cambio posterior, sin
+duplicados en la misma línea.
+
+`vim.lsp.diagnostic._refresh()` no lo arreglaba y un `didChange` vacío manual sí
+publicaba, pero desincronizaba la versión del documento y rompía las
+actualizaciones posteriores: descartado.
+
+## Comas en estilos dentro de `#{?}` en tmux — 2026-11-15
+
+Detectado en la VM de Debian: la barra inferior mostraba texto suelto del tipo
+`,bg=colour3,bold] PREFIJO`. El separador de argumentos de `#{?condicion,a,b}`
+es la coma, y un estilo como `#[fg=colour0,bg=colour3,bold]` contiene comas, así
+que tmux cortaba la condición en `#[fg=colour0` y el resto se imprimía literal.
+
+Solución: dentro de una condición, las comas del estilo se escapan como `#,`
+(`#[fg=colour0#,bg=colour3#,bold]`), que tmux expande a coma al evaluar la
+condición sin partirla. Reproducido y verificado con `tmux display-message -p`:
+sin escapar, la condición devolvía solo `#[fg=colour0`; escapada, devuelve el
+estilo completo. Los estilos fuera de condiciones no cambian.
+
+## Cómo se versiona el entorno — 2026-11-15
+
+`VERSION` en la raíz es la única fuente de verdad. Lo leen la bienvenida, el
+banner del instalador y `entorno_version_repo()` en los scripts; no hay ningún
+número escrito a mano en otro sitio, así que no pueden desincronizarse.
+
+Criterio, semántico y aplicado a lo que recibe el alumnado:
+
+- **PATCH** (1.2.0 → 1.2.1): fallos y ergonomía de algo ya publicado, sin
+  cambiar comandos. Ejemplo: la terminal nueva sin `entorno-dev`.
+- **MINOR** (1.1.0 → 1.2.0): funciones nuevas compatibles. Ejemplo: iconos
+  opcionales, Ruff, vista previa del explorador, instalador de una línea.
+- **MAJOR**: cambios que obligan a hacer algo distinto (renombrar o quitar
+  comandos, cambiar rutas de estado).
+
+Cada publicación añade su sección con el mismo número en `CHANGELOG.md`, y el
+alumnado la ve en la portada sin tener que mirar Git. `actualizar.sh` muestra
+además las novedades desde el commit anterior, así que versión y cambios
+coinciden.

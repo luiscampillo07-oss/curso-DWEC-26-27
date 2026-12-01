@@ -1,7 +1,55 @@
-![entorno-nvim — entorno de programación de Isaías](IMG/logo.png)
+<p align="center">
+  <img src="IMG/ifuru.png" alt="Ifuru, la mascota de entorno-nvim" width="190">
+</p>
 
+<h1 align="center">entorno-nvim</h1>
 
-*Neovim de Isaías: desarrollo, docencia y Markdown/PDF.*
+<p align="center"><strong>Ifuru</strong> · IFL → イフル</p>
+
+<p align="center"><em>Neovim de Isaías: desarrollo, docencia y Markdown/PDF.</em></p>
+
+## Stack
+
+| | Capa | Qué usa |
+| :--: | --- | --- |
+| <img src="IMG/icons/neovim.svg" width="20" height="20" alt=""> | **Editor** | Neovim 0.12.4, configuración modular en Lua |
+| <img src="IMG/icons/lua.svg" width="20" height="20" alt=""> | **Plugins** | lazy.nvim con todas las versiones fijadas en `lazy-lock.json` |
+| <img src="IMG/icons/tmux.svg" width="20" height="20" alt=""> | **Terminal** | tmux con paneles de editor, consola y agente |
+| 🔍 | **Búsqueda** | fzf-lua sobre ripgrep y fd |
+| <img src="IMG/icons/python.svg" width="20" height="20" alt=""><img src="IMG/icons/typescript.svg" width="20" height="20" alt=""><img src="IMG/icons/html5.svg" width="20" height="20" alt=""> | **LSP** | lua-language-server 3.19.0, Pyright 1.1.411, TypeScript, HTML, CSS, JSON, Tailwind, Bash y Docker |
+| <img src="IMG/icons/rust.svg" width="20" height="20" alt=""><img src="IMG/icons/gnubash.svg" width="20" height="20" alt=""> | **Formato al guardar** | shfmt, Ruff 0.17.5 y el propio servidor de lenguaje |
+| <img src="IMG/icons/nodedotjs.svg" width="20" height="20" alt=""> | **Node** | 24.21.0 con pnpm 11.18.0, solo para los servidores LSP |
+| 🌳 | **Parsers** | Tree-sitter CLI 0.26.11 |
+| <img src="IMG/icons/git.svg" width="20" height="20" alt=""> | **Git** | lazygit, con delta opcional para los diffs |
+| <img src="IMG/icons/markdown.svg" width="20" height="20" alt=""><img src="IMG/icons/latex.svg" width="20" height="20" alt=""> | **Markdown/PDF** | mdcat, Pandoc y Chromium (perfil de profesor) |
+| <img src="IMG/icons/debian.svg" width="20" height="20" alt=""><img src="IMG/icons/ubuntu.svg" width="20" height="20" alt=""><img src="IMG/icons/archlinux.svg" width="20" height="20" alt=""><img src="IMG/icons/apple.svg" width="20" height="20" alt=""> | **Sistemas** | Debian 13, Ubuntu 24.04/26.04, WSL2 y CachyOS/Arch; macOS parcial |
+| <img src="IMG/icons/gnubash.svg" width="20" height="20" alt=""> | **Instalación** | Shell POSIX, binarios oficiales verificados con SHA-256, sin `sudo` sin permiso |
+
+> **Sin dependencias ocultas.** No hay Node global, ni paquetes de npm sueltos,
+> ni plugins sin versión fija. Lo que no está instalado se detecta y se avisa, y
+> el entorno sigue funcionando en texto.
+
+*Iconos de [Simple Icons](https://simpleicons.org/) (CC0). Procedencia y
+limitaciones en [IMG/icons/FUENTES.md](IMG/icons/FUENTES.md).*
+
+## Índice
+
+- [Stack](#stack)
+- [Vista rápida](#vista-rápida)
+- [Alumnado: empiece aquí](#alumnado-empiece-aquí)
+  - [Windows 11 con WSL2](#windows-11-con-wsl2)
+  - [Casos habituales](#casos-habituales)
+    · [Trabajar cada día](#trabajar-cada-día) · [Si algo falla](#si-algo-falla)
+- [Fuentes e iconos (Nerd Font)](#fuentes-e-iconos-nerd-font)
+- [Qué es](#qué-es) · [Qué incluye](#qué-incluye)
+- [Instalación completa y opciones](#empiece-aquí-elegir-la-instalación)
+- [Comprobar requisitos](#comprobar-requisitos)
+- [Usar entorno-dev desde cualquier carpeta](#usar-entorno-dev-desde-cualquier-carpeta)
+- [Restaurar](#restaurar) · [Actualización](#actualización) · [Desinstalación](#desinstalación)
+- [Neovim](#neovim) · [tmux](#tmux) · [Agentes](#agentes) · [Markdown/PDF](#markdownpdf) · [LSP](#lsp)
+- [Mappings principales](#mappings-principales)
+- [Portabilidad](#portabilidad) · [Seguridad](#seguridad)
+- [Licencia](#licencia)
 
 **[Guía completa de teclas y uso](docs/guia-completa-teclas.md)**: editor,
 explorador, pestañas, tmux, consola, IA, PDF, autocompletado y LazyGit.
@@ -9,16 +57,91 @@ explorador, pestañas, tmux, consola, IA, PDF, autocompletado y LazyGit.
 **[Chuleta para alumnado](chuleta_comandos.md)**: instalación,
 sesiones tmux, edición básica en Neovim, diagnósticos y ejecución de Bash.
 
+**[Pi y Jarvis para alumnado](docs/pi-jarvis-alumnado.md)**: guía de piloto para
+instalar Pi, configurar Tutor y Coder y proteger la clave personal.
+
 **[Fragmento HTML para Moodle DWEC](docs/moodle-dwec.html)**: entrada breve con
 instalación, enlaces, bloques de comandos, atajos e incidencias.
 
+## Vista rápida
+
+![Bienvenida de entorno-nvim: la mascota Ifuru, la versión y el menú de acciones](IMG/capturas/entorno-bienvenida.png)
+
+*La bienvenida: mascota, versión, perfil y accesos directos.*
+
+![El editor con el árbol a la izquierda y un archivo TypeScript abierto](IMG/capturas/entorno-editor.png)
+
+*El editor con el árbol, la barra de estado y la consola de tmux.*
+
+![Panel de agentes: Codex, OpenCode, Claude, Pi y Shell, desde el propio editor](IMG/capturas/entorno-agentes.png)
+
+*Agentes CLI dentro del editor: Codex, OpenCode, Claude, Pi y una consola, cada
+uno en su panel. Es opcional: el perfil de alumnado no instala agentes ni pide
+credenciales.*
+
 ## Alumnado: empiece aquí
 
-Elija **su caso** y copie los comandos en una terminal de Linux (en Windows,
-en la terminal de **WSL2/Ubuntu**, dentro de su carpeta personal `~`, nunca en
-`/mnt/c`).
+> [!IMPORTANT]
+> **Instalación en una línea** — Linux o terminal de WSL2
+>
+> ```sh
+> curl -fsSL https://raw.githubusercontent.com/isaiasfl/entorno-nvim/main/install.sh \
+>   | bash
+> ```
+>
+> Descarga el entorno en `~/entorno-nvim`, lo instala y, al terminar, abre una
+> terminal nueva con `entorno-dev` listo. Si ya lo tenía, actualiza en lugar de
+> duplicar.
 
-### Caso 1: primera vez (nunca lo ha instalado)
+> **Requisito:** una terminal de **Linux**. En Windows 11, la de **WSL2**
+> (Ubuntu), nunca PowerShell ni una carpeta `/mnt/c`.
+
+### Windows 11 con WSL2
+
+1. **Instale WSL2** en PowerShell **como administrador**:
+   ```powershell
+   wsl --install -d Ubuntu
+   ```
+   Reinicie si se lo pide. Al abrir Ubuntu le pedirá un usuario y una
+   contraseña **de Linux** (no son las de Windows).
+2. **Dentro de Ubuntu**, ejecute el mismo comando de una línea que en Linux:
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/isaiasfl/entorno-nvim/main/install.sh \
+     | bash
+   ```
+3. **Iconos (opcional):** si ve cuadros en lugar de iconos, falta una fuente
+   Nerd Font. En WSL se instala **en Windows**, no en Ubuntu: siga
+   [Fuentes e iconos](#fuentes-e-iconos-nerd-font) o escriba `:EntornoIconos 0`
+   dentro del editor para seguir en texto.
+
+> **En WSL, clone en su carpeta de Linux** (`~`). Las carpetas de Windows son
+> lentas y no admiten los sockets de Neovim.
+
+**El mismo `scripts/instalar-alumno.sh` sirve para Intel/AMD (x86_64) y
+ARM64 (por ejemplo, Snapdragon con Windows y WSL2).** Detecta la arquitectura
+y descarga Neovim y Node nativos, con versiones y SHA-256 fijados. No hay que
+elegir otro script ni pasar una opción ARM. Los paquetes del sistema se
+obtienen del gestor de Linux, que selecciona la arquitectura correspondiente.
+
+En Windows, primero debe tener **WSL2 con Ubuntu o Debian**; ARM de 32 bits y
+Windows sin WSL no están admitidos. El instalador general del profesor
+(`instalar.sh`, con PDF/LuaLS/Tree-sitter) conserva sus propios límites.
+
+**Validación:** instalación y repetición reales del carril de alumnado en
+Linux x86_64 (Debian 13 y Ubuntu 26.04, también en máquinas virtuales);
+detección simulada y artefactos oficiales verificados para ARM64. La
+instalación completa en un portátil WSL2 ARM64 sigue pendiente; no se
+presenta como probada en ese hardware.
+
+### Casos habituales
+
+> Si nunca lo ha instalado, vaya a la [instalación en una línea](#alumnado-empiece-aquí). Esta
+> sección es para repetir, actualizar o salir de un atasco.
+
+#### Caso 1: instalación paso a paso
+
+Si prefiere ver los comandos uno a uno, o quiere comprobar qué hace el
+instalador:
 
 ```sh
 cd ~
@@ -33,7 +156,26 @@ Compose. Si faltan programas del sistema, los muestra y pregunta antes de
 instalarlos (pedirá su contraseña). Al terminar ofrece añadir `entorno-dev`
 al PATH: responda `s`.
 
-### Caso 2: ya lo tenía instalado y tiene `scripts/actualizar.sh`
+#### Si falló la instalación anterior en ARM64
+
+Si ya descargó el repositorio y el instalador anterior rechazó ARM, no hace
+falta borrar su carpeta. Desde WSL2, guarde su trabajo y ejecute:
+
+```sh
+cd ~/entorno-nvim
+./scripts/actualizar.sh
+```
+
+El actualizador descarga los cambios y ejecuta el instalador compatible.
+Funciona aunque la instalación anterior no llegara a guardar el perfil:
+en ese caso pide Enter para comenzar. Si no existe `scripts/actualizar.sh`,
+use el caso 3 de abajo.
+
+Si Git avisa de cambios locales, consérvelos o consulte al profesor antes de
+descartarlos. Si falla de nuevo, copie el mensaje completo y la salida de
+`uname -m` y `cat /etc/os-release` (sin datos personales ni credenciales).
+
+#### Caso 2: ya lo tenía instalado y tiene `scripts/actualizar.sh`
 
 Guarde su trabajo y ejecute:
 
@@ -47,20 +189,21 @@ todo lo nuevo. Pulse Enter si pregunta. **No hace falta reinstalar a mano:**
 aunque instalara antes solo DWEC o solo SI, la actualización completa lo que
 falte (web, Bash, Python y Docker).
 
-### Caso 3: ya lo tenía instalado, pero su copia no tiene `actualizar.sh`
+#### Caso 3: ya lo tenía instalado, pero su copia no tiene `actualizar.sh`
 
 Solo la primera vez:
 
 ```sh
 cd ~/entorno-nvim
-git restore . && git pull --ff-only && sh scripts/actualizar.sh
+git pull --ff-only
+sh scripts/actualizar.sh
 ```
 
-`git restore .` descarta cambios accidentales en archivos del entorno (por
-ejemplo, `^M` de Windows o `lazy-lock.json`). No afecta a sus proyectos.
-Desde entonces, use el caso 2.
+Si Git avisa de cambios locales (por ejemplo, finales de línea `^M` o
+`lazy-lock.json`), consulte al profesor antes de descartarlos. Desde entonces,
+use el caso 2.
 
-### Caso 4: empezar de cero (si algo sigue fallando)
+#### Caso 4: empezar de cero (si algo sigue fallando)
 
 Guarde su trabajo y descargue una copia limpia; la antigua se conserva por
 si acaso:
@@ -88,6 +231,10 @@ Abre Neovim arriba y una terminal abajo. Dentro de Neovim, pulse `Espacio`
 y espere: aparece el menú con todas las acciones. Si la terminal dice que no encuentra
 `entorno-dev`, abra una terminal nueva o use `~/entorno-nvim/bin/entorno-dev .`
 
+Si ve cuadros en lugar de iconos, no está roto: falta una Nerd Font. Resumen en
+[Fuentes e iconos](#fuentes-e-iconos-nerd-font), o `:EntornoIconos 0` para
+seguir en texto.
+
 ### Si algo falla
 
 ```sh
@@ -98,16 +245,82 @@ cd ~/entorno-nvim
 Copie el mensaje completo y envíelo al profesor. Problemas habituales en
 [la guía del alumno](docs/alumno.md#5-solución-de-problemas).
 
+## Fuentes e iconos (Nerd Font)
+
+Los iconos del menú, del árbol de archivos y de la barra inferior son glifos
+de **Nerd Font**. Sin esa fuente, la terminal dibuja cuadros o huecos.
+
+> **No está roto.** El entorno funciona igual en texto; las fuentes son solo
+> para ver los iconos.
+
+Tiene dos salidas y las dos son correctas:
+
+- **Seguir sin iconos**, sin instalar nada: escriba `:EntornoIconos 0` dentro
+  del editor. El texto y todas las funciones siguen igual, y la elección se
+  guarda.
+- **Instalar la fuente** y mantener los iconos. Después, `:EntornoIconos 1`.
+
+### Fuentes en Windows 11 (Windows Terminal y VS Code)
+
+1. Descargue **JetBrainsMono Nerd Font** desde
+   <https://www.nerdfonts.com/font-downloads> y descomprima el `.zip`.
+2. Seleccione todos los archivos `.ttf`, botón derecho →
+   **Instalar para todos los usuarios**. En Windows 11 esa opción puede estar
+   en «Mostrar más opciones» (o pulse `Mayús+F10`).
+3. **Windows Terminal:** `Ctrl+,` → perfil de **Ubuntu** → **Apariencia** →
+   **Tipo de letra** → `JetBrainsMono Nerd Font` → **Guardar**.
+4. **VS Code:** en la configuración de usuario (no la del proyecto) añada:
+   ```json
+   "terminal.integrated.fontFamily": "JetBrainsMono Nerd Font"
+   ```
+5. Cierre **todas** las ventanas de la terminal y abra `entorno-dev` de nuevo:
+   la fuente se elige al abrir la ventana.
+
+![Windows Terminal: pestaña Apariencia con el campo Font face](IMG/nerdfont/windows-terminal-apariencia.png)
+
+*Windows Terminal → perfil → Apariencia → **Font face**. Captura de la
+documentación oficial de Microsoft (CC BY 4.0); procedencia en
+[IMG/nerdfont/FUENTES.md](IMG/nerdfont/FUENTES.md).*
+
+> Una fuente instalada dentro de Ubuntu no cambia nada: quien dibuja los
+> caracteres es Windows Terminal.
+
+### Fuentes en Linux
+
+```sh
+mkdir -p ~/.local/share/fonts
+cp JetBrainsMono*.ttf ~/.local/share/fonts/
+fc-cache -f
+```
+
+Después elija `JetBrainsMono Nerd Font` en las preferencias de su terminal
+(GNOME Terminal, Konsole, Alacritty, Kitty, WezTerm...). Para comprobar que el
+sistema la ve:
+
+```sh
+fc-list | grep -i "nerd font"
+```
+
+### Comprobar cuál está activa
+
+Dentro del editor, `:EntornoIconos` muestra el estado y una línea de muestra:
+si se ve bien, la fuente sirve; si salen cuadros, no. El comando no instala ni
+modifica nada fuera del repositorio.
+
 ## Qué es
 
-La evolucion docente portable ya dispone de perfiles y arranque minimo sin
-dependencias opcionales. Consulte [estado y uso actual](docs/entorno-docente.md).
-La V1 descrita mas abajo es la referencia historica completa en Debian;
-esta fase se prueba en Omarchy y aun no certifica WSL2.
+![Logotipo de entorno-nvim: las letras IFL](IMG/logo.png)
 
-`entorno-nvim` v1.1.0 es una configuración de Neovim y tmux comprensible,
-versionada y reversible para programación, docencia y documentos Markdown.
-La referencia probada es Debian 13 con Neovim 0.12.4.
+*Nuestra mascota **Ifuru**: las letras IFL, escritas en japonés.*
+
+`entorno-nvim` es una configuración de Neovim y tmux comprensible, versionada y
+reversible para programación, docencia y documentos Markdown. La versión actual
+figura en `VERSION` y en la portada del editor; la referencia probada es Debian
+13 con Neovim 0.12.4.
+
+La evolución docente portable ya dispone de perfiles y arranque mínimo sin
+dependencias opcionales. Consulte [estado y uso actual](docs/entorno-docente.md);
+la V1 descrita más abajo es la referencia histórica completa en Debian.
 
 ## Qué incluye
 
@@ -211,11 +424,12 @@ Corrige archivos alterados por finales de línea de Windows, restaura
 `nvim/lazy-lock.json` si cambió sin querer, ofrece cerrar las sesiones tmux
 antiguas, hace `git pull --ff-only` y repite la instalación. Para el entorno completo del profesor: `./scripts/actualizar.sh --completo`.
 
-**Primera vez en copias anteriores a `actualizar.sh`** (descarta cambios locales
-en archivos del entorno, que no deben editarse):
+**Primera vez en copias anteriores a `actualizar.sh`** (desde la carpeta del
+repositorio; conserve cualquier cambio local si Git impide avanzar):
 
 ```sh
-git restore . && git pull --ff-only && sh scripts/actualizar.sh
+git pull --ff-only
+sh scripts/actualizar.sh
 ```
 
 `--ff-only` solo avanza la copia hasta la versión publicada: si hubiera
@@ -338,9 +552,13 @@ de trabajo tmux, Git, terminal, navegación y configuración. Más detalles en
 
 ## Agentes
 
-El panel derecho admite agentes CLI intercambiables. `<leader>ac` pega contexto
-solo tras validar el proceso de destino y nunca envía Enter. El entorno no
-instala agentes ni gestiona sus credenciales.
+El panel derecho admite agentes CLI intercambiables (`Codex`, `OpenCode`,
+`Claude`, `Pi` o una consola). `<leader>ac` pega contexto solo tras validar el
+proceso de destino y nunca envía Enter. El entorno **no instala agentes ni
+gestiona sus credenciales**: si no tienes ninguno, el panel simplemente no
+aparece.
+
+Véase en funcionamiento en [Vista rápida](#vista-rápida).
 
 ## Markdown/PDF
 
@@ -350,6 +568,10 @@ externo. Cabecera y pie usan `module`, `centre` y `teacher` del YAML. Véase
 
 ## LSP
 
+HTML incluye validación local de atributos, ids duplicados y cierres incorrectos,
+también antes de guardar. Los errores aparecen subrayados; `gl` muestra el
+detalle y `[d` / `]d` permiten recorrerlos. Se instala con las herramientas web.
+
 LuaLS 3.19.0, los servidores web fijados, Pyright 1.1.411 y Bash Language
 Server 5.6.0 se instalan de forma aislada, sin Mason ni npm global. Véase
 [LSP y completado](docs/lsp.md).
@@ -358,7 +580,7 @@ Server 5.6.0 se instalan de forma aislada, sin Mason ni npm global. Véase
 
 | Mapa | Acción |
 | --- | --- |
-| `<leader>?` / F1 en modo normal | Chuleta de teclas, errores, movimientos y snippets |
+| `<leader>?` / F1 en modo normal | Ayuda rápida; dentro, c abre la chuleta ampliada y w la web |
 | `Espacio r` | Ejecutar este archivo (Bash, Python, JS, TS) en la terminal de abajo |
 | `Espacio s` | Insertar plantilla: lista con buscador |
 | `Espacio l` | Código: definición, documentación, usos, renombrar, arreglos, formatear |
@@ -372,8 +594,10 @@ Server 5.6.0 se instalan de forma aislada, sin Mason ni npm global. Véase
 | `]b` / `[b` / `:bd` | Archivo siguiente / anterior / cerrar archivo |
 | `gl` / `[d` / `]d` | Errores de la línea / anterior / siguiente |
 | `Ctrl-j` en insertar | Elegir o expandir snippets del lenguaje |
+| `Ctrl-j` en insertar, HTML/CSS | También expandir Emmet: `p*5`, `p#average`, `ul>li*3` |
 | `Alt-Shift-j/k` / `Cmd-Shift-↓/↑` | Mover líneas o selecciones |
 | `<leader>gg` | Lazygit |
+| `<leader>mr` / `<leader>md` | Leer Markdown con mdcat / elegir documentación |
 | `<leader>mp` / `<leader>mv` | Generar PDF / generar y visualizar |
 | `<leader>ac` | Pegar contexto revisable en el agente |
 | `<leader>ut` | Elegir Catppuccin, Tokyo Night o Kanagawa |
@@ -410,3 +634,22 @@ historico de restauracion. El proyecto nunca borra backups automaticamente.
 ## Licencia
 
 MIT © 2026 Isaías Fernández Lozano
+
+### TypeScript al guardar
+
+El servidor TypeScript ajusta la sangría e inserta puntos y coma donde corresponde
+al guardar archivos TS/TSX. No añade ; a todas las líneas. Espacio uf permite
+activar/desactivar el formato al guardar; Espacio lf lo ejecuta manualmente.
+
+### Diffs de lazygit con delta
+
+Si está instalado git-delta (ejecutable delta), Espacio gg y Ctrl-a g lo usan
+para mostrar los cambios con resaltado y números de línea. No sustituye lazygit
+ni modifica Git global. La tecla | alterna con el diff nativo en lazygit reciente.
+El comprobador lo clasifica como recomendado opcional: si falta, Git sigue
+funcionando. Los instaladores lo ofrecen cuando procede, siempre con la
+confirmación habitual para cambios del sistema.
+
+Paquetes habituales: git-delta en Arch/CachyOS (pacman), Debian/Ubuntu cuando
+figure en sus repositorios (apt) y macOS (brew). En WSL2 se instala dentro de
+la distribución Linux. No es necesario para ejecutar Neovim.
